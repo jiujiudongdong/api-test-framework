@@ -1,0 +1,25 @@
+# ============================================================
+# 全局配置文件
+# 通过 pytest --env dev / --env test 切换环境
+# 注意：不要把真实密钥、生产地址硬编码在这里
+# ============================================================
+
+dev:
+  base_url: "https://jsonplaceholder.typicode.com"
+  timeout: 10          # 单次请求超时（秒）
+  max_retries: 3       # 重试次数
+  retry_backoff: 0.5   # 指数退避基数（秒）
+  default_headers:
+    Content-Type: "application/json"
+    Accept: "application/json"
+  api_prefix: ""
+
+test:
+  base_url: "https://jsonplaceholder.typicode.com"
+  timeout: 15
+  max_retries: 3
+  retry_backoff: 0.5
+  default_headers:
+    Content-Type: "application/json"
+    Accept: "application/json"
+  api_prefix: ""

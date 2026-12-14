@@ -1,0 +1,96 @@
+# ============================================================
+# Posts 业务接口测试数据
+# ------------------------------------------------------------
+# 顶层按接口 action 分组，测试用例通过 param 名称分发到 action
+# 每个 case 包含：
+#   name           : 用例名（会显示在 pytest 报告 ids 中）
+#   params         : URL 查询参数（list_posts 用）
+#   path_args      : 路径参数，如 post_id=1
+#   payload        : 请求体（create / update 用）
+#   expect         : 期望断言段
+#     status_code    : 期望状态码（必配）
+#     field_exist    : 必须存在的字段列表（列表项为点号路径）
+#     field_values   : 字段精确值断言（点号路径 -> 期望值）
+#     list_length    : [路径, 期望长度]；根对象用 "" 或 "."
+#     field_values_each : 对数组响应，逐项检查某字段等于固定值
+#     empty_body     : bool，为 true 时断言 response.json() == {}
+# ============================================================
+# 注意：所有用例互相独立，不依赖执行顺序
+#   - 查询/更新/删除用固定 id；create_post 用新数据，不改既有资源
+#   - list_length 的路径：根数组用 ""（空字符串），嵌套字段才用点号路径
+# ============================================================
+
+list_posts:
+  - name: "正常-查询全部帖子"
+    params: null
+    expect:
+      status_code: 200
+      list_length: ["", 100]
+
+  - name: "边界-按 userId=1 过滤"
+    params:
+      userId: 1
+    expect:
+      status_code: 200
+      field_values_each:
+        userId: 1
+
+  - name: "边界-_limit 限制返回条数"
+    params:
+      _limit: 5
+    expect:
+      status_code: 200
+      list_length: ["", 5]
+
+get_post:
+  - name: "正常-查询存在的帖子 id=1"
+    path_args:
+      post_id: 1
+    expect:
+      status_code: 200
+      field_exist: ["id", "title", "body", "userId"]
+      field_values:
+        id: 1
+
+  - name: "异常-查询不存在的帖子 id=99999"
+    path_args:
+      post_id: 99999
+    expect:
+      status_code: 404
+      empty_body: true
+
+create_post:
+  - name: "正常-新增帖子"
+    payload:
+      title: "foo-title"
+      body: "bar-baz-qux-body"
+      userId: 1
+    expect:
+      status_code: 201
+      field_values:
+        title: "foo-title"
+        userId: 1
+        id: 101          # jsonplaceholder 返回 max(id)+1
+
+update_post:
+  - name: "正常-全量更新帖子 id=1"
+    path_args:
+      post_id: 1
+    payload:
+      id: 1
+      title: "modified-title"
+      body: "modified-body"
+      userId: 1
+    expect:
+      status_code: 200
+      field_values:
+        id: 1
+        title: "modified-title"
+
+delete_post:
+  - name: "正常-删除帖子 id=99999"
+    path_args:
+      post_id: 99999
+    expect:
+      status_code: 200
+      empty_body: true
